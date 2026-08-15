@@ -1,0 +1,357 @@
+{
+  "id": "codex-reward-lab/resend-email-ops",
+  "name": "Resend Email Operations Airlock",
+  "version": "1.0.0",
+  "manifest_version": 2,
+  "publisher_pubkey": "c91c4a0643e000b4e21654e14ecb28f9154581794e409e0e535c0e080e3be9f0",
+  "provider": "resend",
+  "category": "Communications",
+  "description": "Nine governed Resend operations for transactional email: privacy-minimized inspection, idempotent sends, bounded batches, scheduling, stale-state guards, and honest ambiguous-write failures. Requires one Resend API key.",
+  "homepage": "https://github.com/codex-reward-lab/railcall-resend-email-ops",
+  "tests_url": "https://github.com/codex-reward-lab/railcall-resend-email-ops/actions",
+  "license_required": false,
+  "credential_spec": {
+    "provider": "resend",
+    "category": "Communications",
+    "name": "Resend API",
+    "required": [
+      "api_key"
+    ],
+    "shape": "dict",
+    "risk": "high",
+    "read_write": "write"
+  },
+  "allowed_destinations": [
+    {
+      "provider": "resend",
+      "hosts": [
+        "api.resend.com"
+      ]
+    }
+  ],
+  "requires": {
+    "network": [
+      "api.resend.com"
+    ],
+    "subprocess": false,
+    "filesystem_writes": []
+  },
+  "commands": [
+    {
+      "id": "resend.list_domains",
+      "title": "List Resend sending domains",
+      "provider": "resend",
+      "risk": "low",
+      "mode": "read",
+      "requires": [
+        "resend"
+      ],
+      "preview": true,
+      "receipt_required": true,
+      "input_schema": {
+        "limit": {
+          "type": "integer",
+          "required": false,
+          "description": "Number of domains to return, 1-100; defaults to 20."
+        },
+        "after": {
+          "type": "string",
+          "required": false,
+          "description": "Optional Resend cursor."
+        }
+      },
+      "output_schema": {
+        "domains": "array",
+        "count": "number",
+        "has_more": "boolean"
+      }
+    },
+    {
+      "id": "resend.get_domain",
+      "title": "Inspect one Resend domain",
+      "provider": "resend",
+      "risk": "low",
+      "mode": "read",
+      "requires": [
+        "resend"
+      ],
+      "preview": true,
+      "receipt_required": true,
+      "input_schema": {
+        "domain_id": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "output_schema": {
+        "id": "string",
+        "name": "string",
+        "status": "string",
+        "region": "string",
+        "capabilities": "object",
+        "records": "array"
+      }
+    },
+    {
+      "id": "resend.list_sent_email_metadata",
+      "title": "List privacy-minimized sent-email metadata",
+      "provider": "resend",
+      "risk": "low",
+      "mode": "read",
+      "requires": [
+        "resend"
+      ],
+      "preview": true,
+      "receipt_required": true,
+      "input_schema": {
+        "limit": {
+          "type": "integer",
+          "required": false,
+          "description": "Number of emails to return, 1-100; defaults to 20."
+        },
+        "after": {
+          "type": "string",
+          "required": false,
+          "description": "Optional Resend cursor."
+        }
+      },
+      "output_schema": {
+        "emails": "array",
+        "count": "number",
+        "has_more": "boolean",
+        "privacy": "string"
+      }
+    },
+    {
+      "id": "resend.get_sent_email_metadata",
+      "title": "Inspect privacy-minimized sent-email metadata",
+      "provider": "resend",
+      "risk": "low",
+      "mode": "read",
+      "requires": [
+        "resend"
+      ],
+      "preview": true,
+      "receipt_required": true,
+      "input_schema": {
+        "email_id": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "output_schema": {
+        "id": "string",
+        "from_domain": "string",
+        "recipient_count": "number",
+        "recipient_domains": "array",
+        "subject": "string",
+        "last_event": "string",
+        "scheduled_at": "string",
+        "content_omitted": "boolean"
+      }
+    },
+    {
+      "id": "resend.send_email_once",
+      "title": "Send one idempotent transactional email",
+      "provider": "resend",
+      "risk": "high",
+      "mode": "write_requires_approval",
+      "requires": [
+        "resend"
+      ],
+      "preview": true,
+      "receipt_required": true,
+      "input_schema": {
+        "from": {
+          "type": "string",
+          "required": true
+        },
+        "to": {
+          "type": "array",
+          "required": true,
+          "description": "One to ten recipients."
+        },
+        "subject": {
+          "type": "string",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "required": false
+        },
+        "html": {
+          "type": "string",
+          "required": false
+        },
+        "reply_to": {
+          "type": "string",
+          "required": false
+        },
+        "idempotency_key": {
+          "type": "string",
+          "required": true,
+          "description": "Stable unique key, 1-256 characters; Resend retains it for 24 hours."
+        }
+      },
+      "output_schema": {
+        "id": "string",
+        "recipient_count": "number",
+        "recipient_domains": "array",
+        "idempotency_key_fingerprint": "string"
+      }
+    },
+    {
+      "id": "resend.send_batch_once",
+      "title": "Send a confirmed idempotent email batch",
+      "provider": "resend",
+      "risk": "high",
+      "mode": "write_requires_approval",
+      "requires": [
+        "resend"
+      ],
+      "preview": true,
+      "receipt_required": true,
+      "input_schema": {
+        "emails": {
+          "type": "array",
+          "required": true,
+          "description": "One to ten email objects; attachments and scheduling are refused."
+        },
+        "confirmed_message_count": {
+          "type": "integer",
+          "required": true,
+          "description": "Must exactly equal the number of email objects."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "output_schema": {
+        "ids": "array",
+        "message_count": "number",
+        "recipient_count": "number",
+        "recipient_domains": "array",
+        "idempotency_key_fingerprint": "string"
+      }
+    },
+    {
+      "id": "resend.schedule_email_once",
+      "title": "Schedule one idempotent transactional email",
+      "provider": "resend",
+      "risk": "high",
+      "mode": "write_requires_approval",
+      "requires": [
+        "resend"
+      ],
+      "preview": true,
+      "receipt_required": true,
+      "input_schema": {
+        "from": {
+          "type": "string",
+          "required": true
+        },
+        "to": {
+          "type": "array",
+          "required": true
+        },
+        "subject": {
+          "type": "string",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "required": false
+        },
+        "html": {
+          "type": "string",
+          "required": false
+        },
+        "reply_to": {
+          "type": "string",
+          "required": false
+        },
+        "scheduled_at": {
+          "type": "string",
+          "required": true,
+          "description": "ISO 8601 timestamp from two minutes to 30 days in the future."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "output_schema": {
+        "id": "string",
+        "scheduled_at": "string",
+        "recipient_count": "number",
+        "recipient_domains": "array",
+        "idempotency_key_fingerprint": "string"
+      }
+    },
+    {
+      "id": "resend.reschedule_email_if_unchanged",
+      "title": "Reschedule an email only if its schedule is unchanged",
+      "provider": "resend",
+      "risk": "high",
+      "mode": "write_requires_approval",
+      "requires": [
+        "resend"
+      ],
+      "preview": true,
+      "receipt_required": true,
+      "input_schema": {
+        "email_id": {
+          "type": "string",
+          "required": true
+        },
+        "expected_scheduled_at": {
+          "type": "string",
+          "required": true,
+          "description": "Exact value observed in a prior read."
+        },
+        "new_scheduled_at": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "output_schema": {
+        "id": "string",
+        "previous_scheduled_at": "string",
+        "requested_scheduled_at": "string",
+        "verified_scheduled_at": "string",
+        "verification": "string"
+      }
+    },
+    {
+      "id": "resend.cancel_scheduled_email_if_unchanged",
+      "title": "Cancel an email only if its schedule is unchanged",
+      "provider": "resend",
+      "risk": "high",
+      "mode": "write_requires_approval",
+      "requires": [
+        "resend"
+      ],
+      "preview": true,
+      "receipt_required": true,
+      "input_schema": {
+        "email_id": {
+          "type": "string",
+          "required": true
+        },
+        "expected_scheduled_at": {
+          "type": "string",
+          "required": true,
+          "description": "Exact value observed in a prior read."
+        }
+      },
+      "output_schema": {
+        "id": "string",
+        "previous_scheduled_at": "string",
+        "verified_scheduled_at": "string",
+        "verified_last_event": "string",
+        "verification": "string"
+      }
+    }
+  ]
+}
